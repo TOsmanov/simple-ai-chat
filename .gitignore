@@ -1,0 +1,17 @@
+cache/
+history.json
+models/
+*.log
+__pycache__/
+*.pyc
+config.yml
+.DS_Store
+Thumbs.db
+venv/
+env/
+.venv/
+.vscode/
+.idea/
+*.egg-info/
+dist/
+build/
