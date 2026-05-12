@@ -189,7 +189,16 @@ class SimpleChat:
         download_model(config.get('model.id'), self.model_path)
         
         print(T['loading_device'].format(self.device), end=' ', flush=True)
-        opts = {"CACHE_DIR": config.get('storage.cache', './cache')}
+        if self.device == "NPU":
+            opts = {
+                "CACHE_DIR": config.get('storage.cache', './cache'),
+                "MAX_PROMPT_LEN": config.get('context.max_prompt_len', 1024),
+                "MAX_ANSWER_LEN": config.get('context.max_answer_len', 1024),
+                }
+        else:
+            opts = {
+                "CACHE_DIR": config.get('storage.cache', './cache')
+                }
         
         try:
             self.pipe = ov.LLMPipeline(self.model_path, self.device, **opts)
@@ -312,8 +321,6 @@ class SimpleChat:
                     sys.stdout.write(text)
                     sys.stdout.flush()
                     response += text
-            
-            print()
             
             elapsed = time.time() - start_time
             stats = T['stats'].format(len(response), elapsed, datetime.now().strftime('%H:%M:%S'))

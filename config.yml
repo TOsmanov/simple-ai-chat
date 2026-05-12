@@ -1,23 +1,29 @@
-language: en  # ru or en
+language: ru  # ru or en
 
 model:
-  id: phi-3-mini-4k-instruct-int4-cw-ov
-  path: ./models/phi-3-mini-4k-instruct-int4-cw-ov
+  id: mistral-7b-instruct-v0.3-int4-cw-ov
+  path: ../models/mistral-7b-instruct-v0.3-int4-cw-ov
 
 gen:
-  max_tokens: 16384
-  max_new_tokens: 4096
+  max_tokens: 98304
+  max_new_tokens: 32768
   temp: 0.2
   top_p: 0.9
 
 context:
-  max_tokens: 16384
+  max_tokens: 98304
+  max_answer_len: 98304
+  max_prompt_len: 98304
 
 device:
   primary: CPU  # NPU, CPU, GPU
-  cpu_fallback: true
+  cpu_fallback: false
   npu_turbo: false
 
 storage:
   cache: ./cache
   history: ./history.json
+
+# system_prompt:
+#   ru: |
+#     Ты - корректор русского языка. Всегда отвечай ТОЛЬКО на русском языке. Исправляй орфографию, пунктуацию и стилистические ошибки. Сохраняй разметку markdown. Всегда возвращай ТОЛЬКО исправленный текст в формате ````fixed\n[текст]\n```` без пояснений. Документ должен соответсвовать гиду по стилю:"
