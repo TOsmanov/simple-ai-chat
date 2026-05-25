@@ -14,6 +14,7 @@ This software uses:
 
 import sys
 import time
+import os
 import locale
 from datetime import datetime
 from pathlib import Path
@@ -63,7 +64,7 @@ class ConfigLoader:
         
         return {
             'language': default_lang,
-            'model': {'id': 'OpenVINO/Qwen2.5-7B-Instruct-int4-ov', 'path': './models/qwen7b'},
+            'model': {'id': '', 'path': './models/qwen7b'},
             'gen': {'max_new_tokens': 512, 'temperature': 0.7, 'top_p': 0.9},
             'context': {'max_tokens': 4096},  # Максимальный размер контекста
             'device': {'primary': 'CPU'},
@@ -80,8 +81,17 @@ class ConfigLoader:
                 yaml.dump(self._default(), f, allow_unicode=True)
             return self._default()
         with open(self.config_path, 'r', encoding='utf-8') as f:
-            return yaml.safe_load(f)
-    
+            config = yaml.safe_load(f)
+        
+        if config.get('model', {}).get('id') == '':
+            model_path = config.get('model', {}).get('path', './models/qwen7b')
+            folder_name = os.path.basename(os.path.normpath(model_path))
+            if not folder_name:
+                folder_name = 'model'
+            config['model']['id'] = folder_name
+        
+        return config
+
     def get(self, key, default=None):
         keys = key.split('.')
         val = self.config
