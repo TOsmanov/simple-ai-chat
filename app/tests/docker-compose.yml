@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  test:
+    build:
+      context: ..
+      dockerfile: tests/Dockerfile
+    volumes:
+      - ../core:/app/core
+      - ../utils:/app/utils
+      - ../tests:/app/tests
+      - ../main.py:/app/main.py
+      - ../config.yml:/app/config.yml
+      - test_cache:/app/cache
+      - test_models:/app/models
+    environment:
+      - PYTHONPATH=/app
+      - OPENVINO_LOG_LEVEL=ERROR
+    command: /app/tests/run_tests.sh
+    # For slow tests with real models
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+volumes:
+  test_cache:
+  test_models:
