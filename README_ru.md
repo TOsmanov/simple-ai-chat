@@ -3,10 +3,30 @@
 Легковесное кроссплатформенное AI-приложение для чата на базе OpenVINO и локальных LLM.
 Поддерживает ускорение на NPU, автоматическую загрузку моделей и чистый терминальный интерфейс.
 
-В проекте используется:
+[![Tests](https://github.com/TOsmanov/simple-ai-chat/actions/workflows/tests.yml/badge.svg)](https://github.com/TOsmanov/simple-ai-chat/actions/workflows/tests.yml)
+[![Release](https://img.shields.io/github/v/release/TOsmanov/simple-ai-chat)](https://github.com/TOsmanov/simple-ai-chat/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![OpenVINO](https://img.shields.io/badge/OpenVINO-2024-green.svg)](https://github.com/openvinotoolkit/openvino)
+
+## Быстрый старт
+
+**Вариант А — готовый исполняемый файл (Python не нужен)**
+
+1. Скачайте `simple_ai_chat-windows-x86_64.exe` (или бинарник для Linux/macOS) со страницы [Releases](https://github.com/TOsmanov/simple-ai-chat/releases).
+2. Запустите — `config.yml` создастся рядом с исполняемым файлом с настройками по умолчанию.
+3. При первом запуске скачается модель (несколько ГБ), дальше просто общайтесь.
+
+**Вариант Б — из исходников**
+
+```bash
+git clone https://github.com/TOsmanov/simple-ai-chat.git
+cd simple-ai-chat
+pip install -r app/requirements.txt
+python app/main.py        # Windows: run.bat
+```
+
+При первом запуске автоматически создаётся `app/config.yml` — в нём можно сменить модель, устройство (NPU/GPU/CPU) и язык. В чате введите `/help` для списка команд и `/role` для выбора роли ассистента.
 
 ## Возможности
 
@@ -24,24 +44,12 @@
 
 ## Требования
 
-- Python 3.8+
+- Python 3.10+
 - OpenVINO GenAI
 - Hugging Face Hub
 - prompt-toolkit
 - PyYAML
-
-## Установка
-
-1. Клонируйте репозиторий:
-
-```bash
-git clone https://github.com/TOsmanov/simple-ai-chat.git
-cd simple-ai-chat
-pip install -r app/requirements.txt
-
-# Отредактируйте app/config.yml
-python app/main.py
-```
+- pypdf (для команды `/read` с PDF-файлами)
 
 ## Конфигурация
 

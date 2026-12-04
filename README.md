@@ -3,10 +3,30 @@
 A lightweight, cross-platform AI chat application powered by OpenVINO and local LLMs.
 Features NPU acceleration, automatic model downloading, and a clean terminal interface.
 
-This software uses:
+[![Tests](https://github.com/TOsmanov/simple-ai-chat/actions/workflows/tests.yml/badge.svg)](https://github.com/TOsmanov/simple-ai-chat/actions/workflows/tests.yml)
+[![Release](https://img.shields.io/github/v/release/TOsmanov/simple-ai-chat)](https://github.com/TOsmanov/simple-ai-chat/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![OpenVINO](https://img.shields.io/badge/OpenVINO-2024-green.svg)](https://github.com/openvinotoolkit/openvino)
+
+## Quick Start
+
+**Option A — prebuilt executable (no Python required)**
+
+1. Download `simple_ai_chat-windows-x86_64.exe` (or Linux/macOS binary) from [Releases](https://github.com/TOsmanov/simple-ai-chat/releases).
+2. Run it — `config.yml` is created next to the executable with defaults.
+3. The first run downloads the model (several GB), then just chat.
+
+**Option B — from source**
+
+```bash
+git clone https://github.com/TOsmanov/simple-ai-chat.git
+cd simple-ai-chat
+pip install -r app/requirements.txt
+python app/main.py        # Windows: run.bat
+```
+
+On first run `app/config.yml` is created automatically — edit it to change the model, device (NPU/GPU/CPU) or language. In the chat, type `/help` for commands and `/role` to switch assistant roles.
 
 ## Features
 
@@ -24,24 +44,12 @@ This software uses:
 
 ## Requirements
 
-- Python 3.8+
+- Python 3.10+
 - OpenVINO GenAI
 - Hugging Face Hub
 - prompt-toolkit
 - PyYAML
-
-## Instalation
-
-### From GitHub
-
-```bash
-git clone https://github.com/TOsmanov/simple-ai-chat.git
-cd simple-ai-chat
-pip install -r app/requirements.txt
-
-# Edit app/config.yml with your settings
-python app/main.py
-```
+- pypdf (for the `/read` command with PDF files)
 
 ## Configuration
 
