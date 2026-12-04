@@ -3,7 +3,7 @@ Chat session logic
 """
 import time
 from datetime import datetime
-from utils.colors import print_colored, COLORS
+from utils.colors import print_colored, COLORS, colorize
 from utils.text_utils import TextUtils
 from utils.i18n import get_text
 import openvino_genai as ov
@@ -28,6 +28,9 @@ class ChatSession:
 
         # Utilities
         self.text_utils = TextUtils()
+
+        # Flag for first chunk (to print prefix only once)
+        self.first_chunk = True
 
     def _create_gen_config(self):
         """Create generation configuration"""
@@ -85,6 +88,11 @@ class ChatSession:
 
     def add_user_message(self, text):
         """Add user message to history"""
+        # Печатаем сообщение пользователя с цветом и префиксом
+        # user_prefix = f"{get_text('prompt', self.lang)}"
+        # user_message = text
+        # print(f"\n{user_prefix}{user_message}")
+
         self.messages.append({"role": "user", "content": text})
         self._truncate_context()
 
@@ -102,8 +110,12 @@ class ChatSession:
             self._truncate_context()
             prompt = self._format_prompt()
 
-        # Generate response
-        print_colored(" ", 'assistant', end=' ')
+        # Print bot prefix with color
+        bot_prefix = colorize(get_text('bot_prefix', self.lang), 'assistant')
+        print(f"\n{bot_prefix}", end='', flush=True)
+
+        # Reset first chunk flag
+        self.first_chunk = True
 
         start_time = time.time()
         response = ""
@@ -115,21 +127,23 @@ class ChatSession:
                 else:
                     text = str(chunk)
 
-                # cleaned_text = self.text_utils.clean_response(text)
-                cleaned_text = text
+                # Clean response (but keep spaces)
+                cleaned_text = self.text_utils.clean_response(text)
 
+                # Colorize the response text
                 if cleaned_text:
-                    print(cleaned_text, end='', flush=True)
+                    colored_text = colorize(cleaned_text, 'assistant')
+                    print(colored_text, end='', flush=True)
                     response += cleaned_text
-            print("response: ", response)
-            # Print statistics
+
+            # Print statistics with color
             elapsed = time.time() - start_time
             stats = get_text('stats', self.lang).format(
                 len(response),
                 elapsed,
                 datetime.now().strftime('%H:%M:%S')
             )
-            print_colored(stats, 'stat')
+            print_colored(f"\n{stats}", 'stat')
 
             # Save assistant response
             if response.strip():

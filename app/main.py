@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from core.config_loader import ConfigLoader
 from core.model_manager import ModelManager
 from core.chat_session import ChatSession
-from utils.colors import print_colored, COLORS
+from utils.colors import print_colored, COLORS, colorize
 from utils.i18n import get_text, TEXTS
 
 # Import prompt toolkit
@@ -23,6 +23,7 @@ try:
     from prompt_toolkit import PromptSession
     from prompt_toolkit.key_binding import KeyBindings
     from prompt_toolkit.keys import Keys
+    from prompt_toolkit.styles import Style
     PROMPT_TOOLKIT_AVAILABLE = True
 except ImportError:
     PROMPT_TOOLKIT_AVAILABLE = False
@@ -61,16 +62,21 @@ def main():
 
     # Show model info
     model_info = model_manager.get_model_info(pipeline)
-    print_colored(f"📊 Model info: {model_info['model_id']} on {model_info['device']}", 'stat')
-    print_colored(f"📊 Max context: {model_info['max_context']} tokens", 'stat')
+    print_colored(f"📊 Model info: {model_info['model_id']} on {model_info['device']}", 'info')
+    print_colored(f"📊 Max context: {model_info['max_context']} tokens", 'info')
     print()
 
     # Initialize chat session
     chat = ChatSession(pipeline, config, lang)
 
-    # Setup input handler
+    # Setup input handler with custom style
     if PROMPT_TOOLKIT_AVAILABLE:
         bindings = KeyBindings()
+
+        # Custom style for prompt
+        style = Style.from_dict({
+            'prompt': 'bold #ansicyan',
+        })
 
         @bindings.add(Keys.Enter)
         def _(event):
@@ -80,10 +86,16 @@ def main():
         def _(event):
             event.current_buffer.insert_text("\n")
 
-        session = PromptSession(key_bindings=bindings, multiline=True)
-        prompt_func = lambda: session.prompt(f"\n{get_text('prompt', lang)}")
+        # Create colored prompt
+        colored_prompt = get_text('prompt', lang)
+        session = PromptSession(
+            key_bindings=bindings,
+            multiline=True,
+            style=style
+        )
+        prompt_func = lambda: session.prompt(colored_prompt)
     else:
-        prompt_func = lambda: input(f"\n{get_text('prompt', lang)}")
+        prompt_func = lambda: input(get_text('prompt', lang))
 
     # Main loop
     while True:
@@ -106,7 +118,7 @@ def main():
                     chat.show_context_info()
                 elif cmd == '/stats':
                     stats = chat.get_stats()
-                    print_colored(f"📊 Stats: {stats}", 'stat')
+                    print_colored(f"📊 Stats: {stats}", 'info')
                 elif cmd == '/help':
                     print_help(lang)
                 else:

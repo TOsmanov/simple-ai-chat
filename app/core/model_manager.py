@@ -16,14 +16,14 @@ class ModelManager:
         self.model_path = config.get('model.path')
         self.device = config.get('device.primary', 'CPU')
         self.backup_device = config.get('device.backup', 'CPU')
-        self.token = config.get_token()
+        self.token = config.get('hf_token', '')
 
     def download_model(self):
         """Download model from Hugging Face"""
         model_dir = Path(self.model_path)
 
         if model_dir.exists() and any(model_dir.iterdir()):
-            print_colored(get_text('model_loaded', self.lang).format(self.model_path), 'success')
+            print_colored(get_text('model_loaded', self.lang).format(self.model_id), 'success')
             return str(model_dir)
 
         # Authenticate if token provided
@@ -57,11 +57,7 @@ class ModelManager:
 
         try:
             # Добавляем дополнительные опции для токенизатора
-            config = ov.LLMPipelineConfig()
-            config.tokenizer.add_special_tokens = True
-            config.tokenizer.padding_side = "left"
-
-            pipeline = ov.LLMPipeline(model_path, self.device, config=config)
+            pipeline = ov.LLMPipeline(model_path, self.device)
             print_colored("✅", 'success')
 
             # Пробуем настроить токенизатор после загрузки

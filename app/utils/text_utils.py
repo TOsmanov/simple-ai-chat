@@ -65,4 +65,4 @@ class TextUtils:
         # Remove any leftover special tokens
         text = re.sub(r'<\|.*?\|>', '', text)
 
-        return text.strip()
+        return text

@@ -9,12 +9,13 @@ if sys.platform == 'win32':
     os.system('')
 
 COLORS = {
-    'user': '\033[94m',
-    'assistant': '\033[38;5;183m',
-    'stat': '\033[90m',
-    'error': '\033[91m',
-    'success': '\033[92m',
-    'warning': '\033[93m',
+    'user': '\033[94m',           # Синий для пользователя
+    'assistant': '\033[38;5;183m', # Светло-фиолетовый для ассистента
+    'stat': '\033[90m',           # Серый для статистики
+    'error': '\033[91m',          # Красный для ошибок
+    'success': '\033[92m',        # Зеленый для успеха
+    'warning': '\033[93m',        # Желтый для предупреждений
+    'info': '\033[96m',           # Голубой для информации
     'reset': '\033[0m'
 }
 
@@ -26,3 +27,7 @@ def colorize(text, color_name):
 def print_colored(text, color_name, end='\n'):
     """Print colored text"""
     print(colorize(text, color_name), end=end)
+
+def get_color(color_name):
+    """Get color code by name"""
+    return COLORS.get(color_name, COLORS['reset'])

@@ -12,7 +12,7 @@ def get_system_language():
             return 'ru'
     except:
         pass
-    
+
     if sys.platform == 'win32':
         try:
             import ctypes
@@ -22,7 +22,7 @@ def get_system_language():
                 return 'ru'
         except:
             pass
-    
+
     return 'en'
 
 TEXTS = {
@@ -43,11 +43,14 @@ TEXTS = {
         'error_install': 'Установите: pip install openvino-genai huggingface-hub',
         'error': 'Ошибка: {}',
         'stats': '📊 {} символов | ⏱️ {:.1f}с | {}',
-        'prompt': 'Вы: ',
+        'prompt': '⌨️ Вы: ',
+        'bot_prefix': '🤖 AI: ',  # Добавлен префикс для бота
         'help_title': '🤖 Simple AI Chat | OpenVINO',
         'help_text': '💡 /help - команды | /clear - очистить',
         'lang_name': 'Русский',
-        'context_info': '📊 Контекст: {} сообщений (~{} токенов) / {} токенов макс'
+        'context_info': '📊 Контекст: {} сообщений (~{} токенов) / {} токенов макс',
+        'thinking': '🤔 Думаю...',
+        'response_time': '⏱️ Время ответа'
     },
     'en': {
         'model_loaded': '✅ Model: {}',
@@ -67,10 +70,13 @@ TEXTS = {
         'error': 'Error: {}',
         'stats': '📊 {} chars | ⏱️ {:.1f}s | {}',
         'prompt': 'You: ',
+        'bot_prefix': '🤖 AI: ',  # Added bot prefix
         'help_title': '🤖 Simple AI Chat | OpenVINO',
         'help_text': '💡 /help - commands | /clear - clear history',
         'lang_name': 'English',
-        'context_info': '📊 Context: {} messages (~{} tokens) / {} max tokens'
+        'context_info': '📊 Context: {} messages (~{} tokens) / {} max tokens',
+        'thinking': '🤔 Thinking...',
+        'response_time': '⏱️ Response time'
     }
 }
 
