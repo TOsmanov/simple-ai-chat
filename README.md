@@ -15,6 +15,7 @@ This software uses:
 - **Multilingual** - Automatic system language detection (Russian/English)
 - **Persistent History** - Auto-saves conversation history to file, `/save` and `/load` commands
 - **Streaming Output** - Real-time response generation with reasoning (`<think>`) filtering
+- **Stylish Terminal UI** - Gradient banner, session panel, "thinking" spinner, and a live status toolbar (role, model, device, context usage)
 - **File Context** - Load text files and PDF documents into the conversation with `/read`
 - **Role Presets** - Switch between built-in roles (proofreader, translator, summarizer...) with `/role`, or define your own in the config
 - **Export** - Save the conversation to Markdown with `/export`
@@ -93,6 +94,21 @@ python app/main.py
 ```bash
 python app/main.py
 ```
+
+## Building a Single Executable
+
+Build a standalone `simple_ai_chat.exe` with PyInstaller — no Python installation needed to run it:
+
+```bash
+# Windows: just run
+build.bat
+
+# Any OS:
+pip install pyinstaller
+pyinstaller app/simple_ai_chat.spec --distpath dist --workpath build --noconfirm
+```
+
+The result is `dist/simple_ai_chat.exe` (a few hundred MB — the whole OpenVINO runtime is bundled; first start takes a few seconds while it unpacks). On first run `config.yml` is created **next to the exe**; relative `model.path` in it resolves against the directory you launch the exe from, so prefer absolute paths there.
 
 ### In-app Commands
 - `/help` - Display available commands

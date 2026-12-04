@@ -63,25 +63,30 @@ TEXTS = {
         'goodbye': 'До свидания!',
         'error_install': 'Установите: pip install openvino-genai huggingface-hub',
         'error': 'Ошибка: {}',
-        'stats': '📊 {} символов | ⏱️ {:.1f}с | {}',
-        'prompt': '⌨️ Вы: ',
+        'stats': '📊 {} символов │ ⏱️ {:.1f}с │ {}',
+        'prompt': '❯ ',
         'bot_prefix': '🤖 AI: ',
-        'help_title': '🤖 Simple AI Chat | OpenVINO',
-        'help_text': (
-            'Команды:\n'
-            '  /help            — эта справка\n'
-            '  /clear           — очистить историю диалога\n'
-            '  /context         — информация о контексте\n'
-            '  /stats           — статистика сессии\n'
-            '  /retry           — перегенерировать последний ответ\n'
-            '  /system [текст]  — показать/задать системный промпт\n'
-            '  /role [имя]      — список ролей / выбрать роль (корректор, переводчик...)\n'
-            '  /read <файл>     — загрузить файл (txt, md, pdf...) в контекст\n'
-            '  /save [файл]     — сохранить историю в JSON\n'
-            '  /load [файл]     — загрузить историю из JSON\n'
-            '  /export [файл]   — экспорт диалога в Markdown\n'
-            '  /exit            — выход'
-        ),
+        'help_title': '🤖 Simple AI Chat │ OpenVINO',
+        'tagline': 'Локальный чат с LLM на OpenVINO',
+        'panel_title': 'Сессия',
+        'lbl_model': 'Модель',
+        'lbl_device': 'Устройство',
+        'lbl_context': 'Контекст',
+        'lbl_role': 'Роль',
+        'role_custom': 'своя',
+        'tokens_short': 'токенов',
+        'cmd_help': 'эта справка',
+        'cmd_clear': 'очистить историю диалога',
+        'cmd_context': 'информация о контексте',
+        'cmd_stats': 'статистика сессии',
+        'cmd_retry': 'перегенерировать последний ответ',
+        'cmd_system': 'показать/задать системный промпт',
+        'cmd_role': 'список ролей / выбрать роль',
+        'cmd_read': 'загрузить файл (txt, md, pdf...) в контекст',
+        'cmd_save': 'сохранить историю в JSON',
+        'cmd_load': 'загрузить историю из JSON',
+        'cmd_export': 'экспорт диалога в Markdown',
+        'cmd_exit': 'выход',
         'lang_name': 'Русский',
         'context_info': '📊 Контекст: {} сообщений (~{} токенов) / {} токенов макс',
         'thinking': '🤔 Думаю...',
@@ -123,25 +128,30 @@ TEXTS = {
         'goodbye': 'Goodbye!',
         'error_install': 'Install: pip install openvino-genai huggingface-hub',
         'error': 'Error: {}',
-        'stats': '📊 {} chars | ⏱️ {:.1f}s | {}',
-        'prompt': 'You: ',
+        'stats': '📊 {} chars │ ⏱️ {:.1f}s │ {}',
+        'prompt': '❯ ',
         'bot_prefix': '🤖 AI: ',
-        'help_title': '🤖 Simple AI Chat | OpenVINO',
-        'help_text': (
-            'Commands:\n'
-            '  /help            — this help\n'
-            '  /clear           — clear conversation history\n'
-            '  /context         — show context info\n'
-            '  /stats           — session statistics\n'
-            '  /retry           — regenerate the last answer\n'
-            '  /system [text]   — show/set the system prompt\n'
-            '  /role [name]     — list roles / switch role (proofreader, translator...)\n'
-            '  /read <file>     — load a file (txt, md, pdf...) into context\n'
-            '  /save [file]     — save history to JSON\n'
-            '  /load [file]     — load history from JSON\n'
-            '  /export [file]   — export conversation to Markdown\n'
-            '  /exit            — quit'
-        ),
+        'help_title': '🤖 Simple AI Chat │ OpenVINO',
+        'tagline': 'Local LLM chat powered by OpenVINO',
+        'panel_title': 'Session',
+        'lbl_model': 'Model',
+        'lbl_device': 'Device',
+        'lbl_context': 'Context',
+        'lbl_role': 'Role',
+        'role_custom': 'custom',
+        'tokens_short': 'tokens',
+        'cmd_help': 'this help',
+        'cmd_clear': 'clear conversation history',
+        'cmd_context': 'show context info',
+        'cmd_stats': 'session statistics',
+        'cmd_retry': 'regenerate the last answer',
+        'cmd_system': 'show/set the system prompt',
+        'cmd_role': 'list roles / switch role',
+        'cmd_read': 'load a file (txt, md, pdf...) into context',
+        'cmd_save': 'save history to JSON',
+        'cmd_load': 'load history from JSON',
+        'cmd_export': 'export conversation to Markdown',
+        'cmd_exit': 'quit',
         'lang_name': 'English',
         'context_info': '📊 Context: {} messages (~{} tokens) / {} max tokens',
         'thinking': '🤔 Thinking...',

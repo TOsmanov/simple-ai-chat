@@ -13,8 +13,11 @@ from pathlib import Path
 # Add project root to path
 sys.path.insert(0, str(Path(__file__).parent))
 
-from utils.colors import print_colored
+__version__ = "1.0.0"
+
+from utils.colors import print_colored, colorize
 from utils.i18n import get_text, get_system_language
+from utils.banner import print_banner, print_panel
 
 # Core modules require openvino-genai; fail with a friendly hint if missing
 try:
@@ -30,7 +33,7 @@ except ImportError as e:
 
 # Import prompt toolkit
 try:
-    from prompt_toolkit import PromptSession
+    from prompt_toolkit import PromptSession, HTML
     from prompt_toolkit.key_binding import KeyBindings
     from prompt_toolkit.keys import Keys
     from prompt_toolkit.styles import Style
@@ -39,31 +42,79 @@ except ImportError:
     PROMPT_TOOLKIT_AVAILABLE = False
     print_colored("⚠️ prompt-toolkit not available, using basic input", 'warning')
 
+# (usage, i18n description key) — rendered as a table by /help
+COMMANDS = [
+    ('/help', 'cmd_help'),
+    ('/clear', 'cmd_clear'),
+    ('/context', 'cmd_context'),
+    ('/stats', 'cmd_stats'),
+    ('/retry', 'cmd_retry'),
+    ('/system [text]', 'cmd_system'),
+    ('/role [name]', 'cmd_role'),
+    ('/read <file>', 'cmd_read'),
+    ('/save [file]', 'cmd_save'),
+    ('/load [file]', 'cmd_load'),
+    ('/export [file]', 'cmd_export'),
+    ('/exit', 'cmd_exit'),
+]
+
 
 def print_help(lang):
-    """Print help message"""
-    print_colored("=" * 50, 'stat')
-    print_colored(get_text('help_title', lang), 'stat')
-    print_colored(f"🌐 Language: {get_text('lang_name', lang)}", 'stat')
-    print_colored(get_text('help_text', lang), 'stat')
-    print_colored("=" * 50, 'stat')
+    """Print the command table"""
+    print()
+    print_colored(f"  {get_text('help_title', lang)}", 'accent')
+    print_colored("  " + "─" * 46, 'stat')
+    for usage, desc_key in COMMANDS:
+        print(f"  {colorize(f'{usage:<16}', 'info')} {get_text(desc_key, lang)}")
     print()
 
 
-def print_welcome(lang):
-    """Short welcome banner shown at startup"""
-    print_colored(get_text('help_title', lang), 'stat')
-    print_colored(get_text('help_hint', lang), 'stat')
+def detect_role_name(chat, lang):
+    """Return the preset name matching the current system prompt, or None"""
+    for name, preset in resolve_presets(chat.config, lang).items():
+        if preset['prompt'] == chat.system_prompt:
+            return name
+    return None
+
+
+def print_session_panel(chat, model_info, lang):
+    """Print the session summary panel after the model is loaded"""
+    role = detect_role_name(chat, lang) or get_text('role_custom', lang)
+    print_panel([
+        (get_text('lbl_model', lang), model_info['model_id']),
+        (get_text('lbl_device', lang), model_info['device']),
+        (get_text('lbl_context', lang),
+         f"{model_info['max_context']} {get_text('tokens_short', lang)}"),
+        (get_text('lbl_role', lang), role),
+    ], title=get_text('panel_title', lang))
+    print_colored(f"  {get_text('help_hint', lang)}", 'stat')
     print()
 
 
-def setup_prompt_session(lang):
+def make_toolbar(chat, model_manager, lang):
+    """Bottom toolbar: role │ model │ device │ context usage"""
+    def toolbar():
+        stats = chat.get_stats()
+        role = detect_role_name(chat, lang) or get_text('role_custom', lang)
+        model = (chat.config.get('model.id') or '?').split('/')[-1]
+        device = getattr(model_manager, 'active_device', None) or model_manager.device
+        return (f" 🎭 {role} │ 📦 {model} │ ⚙ {device} "
+                f"│ 📊 ~{stats['context_tokens']}/{stats['max_context_tokens']}")
+    return toolbar
+
+
+def setup_prompt_session(lang, toolbar=None):
     """Create input function, with prompt-toolkit when available"""
+    fallback = lambda: input(colorize(get_text('prompt', lang), 'info'))
+
     if not PROMPT_TOOLKIT_AVAILABLE:
-        return lambda: input(get_text('prompt', lang))
+        return fallback
 
     bindings = KeyBindings()
-    style = Style.from_dict({'prompt': 'bold #ansicyan'})
+    style = Style.from_dict({
+        'prompt': 'bold #5fd7ff',
+        'bottom-toolbar': 'bg:#26263a #5fd7ff',
+    })
 
     @bindings.add(Keys.Enter)
     def _(event):
@@ -73,8 +124,19 @@ def setup_prompt_session(lang):
     def _(event):
         event.current_buffer.insert_text("\n")
 
-    session = PromptSession(key_bindings=bindings, multiline=True, style=style)
-    return lambda: session.prompt(get_text('prompt', lang))
+    try:
+        session = PromptSession(
+            key_bindings=bindings,
+            multiline=True,
+            style=style,
+            bottom_toolbar=toolbar,
+        )
+    except Exception:
+        # No real console (embedded terminal, weird TTY) — use plain input
+        return fallback
+
+    prompt_html = HTML(f"<b>{get_text('prompt', lang)}</b>")
+    return lambda: session.prompt(prompt_html)
 
 
 def handle_read_command(chat, arg, lang):
@@ -106,12 +168,12 @@ def handle_role_command(chat, arg, lang):
     presets = resolve_presets(chat.config, lang)
 
     if not arg:
-        lines = [get_text('role_list_title', lang)]
+        print_colored(f"  {get_text('role_list_title', lang)}", 'accent')
         for name, preset in presets.items():
-            marker = f" {get_text('role_current', lang)}" \
-                if preset['prompt'] == chat.system_prompt else ''
-            lines.append(f"  {name:<12} — {preset['title']}{marker}")
-        print_colored('\n'.join(lines), 'info')
+            current = preset['prompt'] == chat.system_prompt
+            marker = f" {colorize(get_text('role_current', lang), 'success')}" if current else ''
+            name_colored = colorize(f"{name:<12}", 'info' if not current else 'success')
+            print(f"    {name_colored} {preset['title']}{marker}")
         return
 
     name = arg.split()[0].lower()
@@ -177,14 +239,30 @@ def shutdown(chat):
         chat.save_history()
 
 
+def get_base_dir():
+    """Directory holding config.yml: next to the executable when frozen
+    (PyInstaller), otherwise the app/ source directory"""
+    if getattr(sys, 'frozen', False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).parent
+
+
 def main():
-    # Load configuration (always next to this script, regardless of CWD)
-    config = ConfigLoader(Path(__file__).parent / 'config.yml')
+    if '--version' in sys.argv or '-v' in sys.argv:
+        print(f"Simple AI Chat {__version__}")
+        return
+    if '--help' in sys.argv or '-h' in sys.argv:
+        print("Usage: simple_ai_chat [--version] [--help]")
+        print("Interactive local LLM chat. Configuration: config.yml next to the executable")
+        print("(auto-created with defaults on first run).")
+        return
+
+    # Load configuration (next to the script/executable, regardless of CWD)
+    config = ConfigLoader(get_base_dir() / 'config.yml')
     lang = config.get_language()
 
-    # Print welcome message
-    print()
-    print_welcome(lang)
+    # Banner
+    print_banner()
 
     # Initialize model manager
     print_colored("🔧 Initializing model manager...", 'stat')
@@ -199,16 +277,14 @@ def main():
     # Apply optimizations
     pipeline = model_manager.optimize_pipeline(pipeline)
 
-    # Show model info
-    model_info = model_manager.get_model_info(pipeline)
-    print_colored(f"📊 Model info: {model_info['model_id']} on {model_info['device']}", 'info')
-    print_colored(f"📊 Max context: {model_info['max_context']} tokens", 'info')
-    print()
-
     # Initialize chat session
     chat = ChatSession(pipeline, config, lang)
 
-    prompt_func = setup_prompt_session(lang)
+    # Session summary
+    print()
+    print_session_panel(chat, model_manager.get_model_info(pipeline), lang)
+
+    prompt_func = setup_prompt_session(lang, make_toolbar(chat, model_manager, lang))
 
     # Main loop
     while True:

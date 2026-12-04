@@ -8,6 +8,7 @@ from pathlib import Path
 
 from utils.colors import print_colored, colorize
 from utils.text_utils import TextUtils, StreamCleaner
+from utils.spinner import Spinner
 from utils.i18n import get_text
 import openvino_genai as ov
 
@@ -106,35 +107,44 @@ class ChatSession:
             self._truncate_context()
             prompt = self._format_prompt()
 
-        # Print bot prefix with color
-        bot_prefix = colorize(get_text('bot_prefix', self.lang), 'assistant')
-        print(f"\n{bot_prefix}", end='', flush=True)
-
+        # Spinner runs until the first visible chunk arrives
         cleaner = StreamCleaner()
+        spinner = Spinner(get_text('thinking', self.lang))
         start_time = time.time()
         response = ""
+        prefix_printed = False
+
+        def emit(text):
+            nonlocal response, prefix_printed
+            if not prefix_printed:
+                spinner.stop()
+                bot_prefix = colorize(get_text('bot_prefix', self.lang), 'assistant')
+                print(f"\n{bot_prefix}", end='', flush=True)
+                prefix_printed = True
+            print(colorize(text, 'assistant'), end='', flush=True)
+            response += text
 
         def streamer(chunk):
-            nonlocal response
             text = chunk if isinstance(chunk, str) else getattr(chunk, 'text', str(chunk))
             visible = cleaner.feed(text)
             if visible:
-                print(colorize(visible, 'assistant'), end='', flush=True)
-                response += visible
+                emit(visible)
             return False  # returning True would abort generation
 
+        spinner.start()
         try:
             self.pipeline.generate(prompt, self.gen_config, streamer=streamer)
             tail = cleaner.flush()
             if tail:
-                print(colorize(tail, 'assistant'), end='', flush=True)
-                response += tail
+                emit(tail)
         except KeyboardInterrupt:
             # Keep the partial response instead of losing it
             print_colored(f"\n{get_text('generation_stopped', self.lang)}", 'warning')
         except Exception as e:
             print_colored(f"\n{get_text('error', self.lang).format(e)}", 'error')
             return None
+        finally:
+            spinner.stop()
 
         # Print statistics with color
         elapsed = time.time() - start_time
