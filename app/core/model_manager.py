@@ -16,7 +16,13 @@ class ModelManager:
         self.model_path = config.get('model.path')
         self.device = config.get('device.primary', 'CPU')
         self.backup_device = config.get('device.backup', 'CPU')
-        self.token = config.get('hf_token', '')
+        # Normalized accessor: strips whitespace, returns None when empty
+        if hasattr(config, 'get_token'):
+            self.token = config.get_token()
+        else:
+            self.token = config.get('hf_token') or None
+        # Device the pipeline was actually loaded on (set by load_pipeline)
+        self.active_device = None
 
     def download_model(self):
         """Download model from Hugging Face"""
@@ -52,31 +58,23 @@ class ModelManager:
             raise
 
     def load_pipeline(self, model_path):
-        """Load OpenVINO pipeline with proper tokenizer settings"""
+        """Load OpenVINO pipeline with fallback to backup device"""
         print_colored(get_text('loading_device', self.lang).format(self.device), 'stat', end=' ')
 
         try:
-            # Добавляем дополнительные опции для токенизатора
             pipeline = ov.LLMPipeline(model_path, self.device)
+            self.active_device = self.device
             print_colored("✅", 'success')
-
-            # Пробуем настроить токенизатор после загрузки
-            try:
-                # Для некоторых моделей нужно установить trust_remote_code
-                if hasattr(pipeline, 'tokenizer'):
-                    pipeline.tokenizer.trust_remote_code = True
-            except:
-                pass
-
             return pipeline
         except Exception as e:
-            print_colored(f"❌ {str(e)[:50]}", 'error')
+            print_colored(f"❌ {str(e)[:80]}", 'error')
 
             # Try backup device
             if self.backup_device != self.device:
                 print_colored(get_text('trying_backup', self.lang), 'warning')
                 try:
                     pipeline = ov.LLMPipeline(model_path, self.backup_device)
+                    self.active_device = self.backup_device
                     print_colored(get_text('loaded_backup', self.lang).format(self.backup_device), 'success')
                     return pipeline
                 except Exception as e2:
@@ -90,7 +88,7 @@ class ModelManager:
         info = {
             'model_id': self.model_id,
             'model_path': self.model_path,
-            'device': self.device,
+            'device': self.active_device or self.device,
             'max_context': self.config.get('context.max_tokens', 4096)
         }
 

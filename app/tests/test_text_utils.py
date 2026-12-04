@@ -1,6 +1,6 @@
 """Tests for text utilities"""
 import pytest
-from utils.text_utils import TextUtils
+from utils.text_utils import TextUtils, StreamCleaner
 
 
 class TestTextUtils:
@@ -17,8 +17,8 @@ class TestTextUtils:
         """Test token counting for Cyrillic text"""
         text = "Привет мир это тест"
         tokens = TextUtils.count_tokens_approx(text)
-        # Cyrillic chars count as 1 token each
-        assert tokens == len(text)  # 18 tokens
+        # 16 Cyrillic chars = 16 tokens; 3 spaces = 0 extra tokens (3 // 4)
+        assert tokens == 16
     
     def test_count_tokens_approx_mixed(self):
         """Test token counting for mixed text"""
@@ -86,3 +86,53 @@ class TestTextUtils:
     def test_count_tokens_various_lengths(self, text, expected):
         """Test token counting for various text lengths"""
         assert TextUtils.count_tokens_approx(text) == expected
+
+
+class TestStreamCleaner:
+    """Test suite for StreamCleaner (incremental response cleaning)"""
+
+    def collect(self, chunks):
+        cleaner = StreamCleaner()
+        out = [cleaner.feed(c) for c in chunks]
+        out.append(cleaner.flush())
+        return ''.join(out)
+
+    def test_plain_text(self):
+        assert self.collect(["Hello ", "world!"]) == "Hello world!"
+
+    def test_think_block_single_chunk(self):
+        assert self.collect(["<think>secret</think>Hi"]) == "Hi"
+
+    def test_think_block_split_across_chunks(self):
+        chunks = ["<th", "ink>sec", "ret rea", "soning</th", "ink>", "Answer"]
+        assert self.collect(chunks) == "Answer"
+
+    def test_think_block_mid_response(self):
+        chunks = ["Before <think>hidden</think> after"]
+        assert self.collect(chunks) == "Before  after"
+
+    def test_unclosed_think_block(self):
+        # Unterminated reasoning is dropped entirely
+        assert self.collect(["<think>never", " ends"]) == ""
+
+    def test_special_tokens_split(self):
+        assert self.collect(["Hi<|im_", "end|> there"]) == "Hi there"
+
+    def test_special_token_unterminated_at_flush(self):
+        assert self.collect(["Hi<|im_end"]) == "Hi"
+
+    def test_stray_closing_think_tag(self):
+        assert self.collect(["abc</think>def"]) == "abcdef"
+
+    def test_angle_bracket_not_a_tag(self):
+        assert self.collect(["a < b and c > d"]) == "a < b and c > d"
+
+    def test_angle_bracket_split_then_text(self):
+        # '<' held back at chunk end, then turns out not to be a tag
+        assert self.collect(["a <", "b"]) == "a <b"
+
+    def test_partial_tag_at_flush_is_emitted(self):
+        assert self.collect(["a <th"]) == "a <th"
+
+    def test_empty_stream(self):
+        assert self.collect([]) == ""

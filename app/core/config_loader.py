@@ -38,20 +38,24 @@ class ConfigLoader:
                 'ru': 'Ты полезный ассистент. Отвечай кратко и по существу на русском языке.',
                 'en': 'You are a helpful assistant. Answer briefly and to the point in English.'
             },
+            'presets': {},
             'storage': {
                 'cache': './cache',
-                'models': './models'
+                'models': './models',
+                'history': './history.json'
             }
         }
 
     def _load(self):
         if not self.config_path.exists():
+            self.config_path.parent.mkdir(parents=True, exist_ok=True)
             with open(self.config_path, 'w', encoding='utf-8') as f:
                 yaml.dump(self._default(), f, allow_unicode=True)
             return self._default()
 
         with open(self.config_path, 'r', encoding='utf-8') as f:
-            config = yaml.safe_load(f)
+            # Empty or invalid-structured YAML yields None — fall back to {}
+            config = yaml.safe_load(f) or {}
 
             # Обновляем дефолтные значения если их нет
             default = self._default()
@@ -92,3 +96,7 @@ class ConfigLoader:
             'top_p': self.get('gen.top_p', 0.9),
             'do_sample': self.get('gen.do_sample', True)
         }
+
+    def get_history_path(self):
+        """Path to the conversation history file (None to disable persistence)"""
+        return self.get('storage.history', './history.json')

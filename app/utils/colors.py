@@ -8,6 +8,14 @@ if sys.platform == 'win32':
     import os
     os.system('')
 
+# Avoid UnicodeEncodeError when printing emoji to pipes/files
+# or consoles with legacy encodings (cp1251, cp866, ...)
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(errors='replace')
+    except (AttributeError, ValueError):
+        pass
+
 COLORS = {
     'user': '\033[94m',           # Синий для пользователя
     'assistant': '\033[38;5;183m', # Светло-фиолетовый для ассистента

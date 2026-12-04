@@ -100,12 +100,13 @@ class TestModelManager:
         """Test successful pipeline loading"""
         mock_pipeline = Mock()
         mock_llm_pipeline.return_value = mock_pipeline
-        
+
         pipeline = model_manager.load_pipeline("/test/path")
-        
+
         assert pipeline == mock_pipeline
+        assert model_manager.active_device == 'CPU'
         mock_llm_pipeline.assert_called_once()
-    
+
     @patch('core.model_manager.ov.LLMPipeline')
     def test_load_pipeline_with_backup(self, mock_llm_pipeline, model_manager):
         """Test pipeline loading with fallback to backup device"""
@@ -114,13 +115,16 @@ class TestModelManager:
             Exception("Primary device failed"),
             Mock()  # Backup device succeeds
         ]
-        
+
         model_manager.backup_device = "GPU"
-        
+
         pipeline = model_manager.load_pipeline("/test/path")
-        
+
         assert pipeline is not None
         assert mock_llm_pipeline.call_count == 2
+        # Reported device must be the one that actually loaded
+        assert model_manager.active_device == "GPU"
+        assert model_manager.get_model_info()['device'] == "GPU"
     
     @patch('core.model_manager.ov.LLMPipeline')
     def test_load_pipeline_all_fail(self, mock_llm_pipeline, model_manager):

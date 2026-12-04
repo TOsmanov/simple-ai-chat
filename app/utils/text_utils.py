@@ -56,13 +56,95 @@ class TextUtils:
     @staticmethod
     def clean_response(text):
         """Clean response from special tags"""
-        # Remove think tags
-        if '<think>' in text:
-            text = text.split('<think>')[0]
+        # Remove closed think blocks (keep text after the closing tag)
         if '</think>' in text:
             text = text.split('</think>')[-1]
+        elif '<think>' in text:
+            # Unclosed think block: everything after it is reasoning
+            text = text.split('<think>')[0]
 
         # Remove any leftover special tokens
         text = re.sub(r'<\|.*?\|>', '', text)
 
         return text
+
+
+class StreamCleaner:
+    """Incrementally strip <think> blocks and <|...|> special tokens from a
+    streamed response. Handles tags split across chunk boundaries."""
+
+    THINK_OPEN = '<think>'
+    THINK_CLOSE = '</think>'
+
+    def __init__(self):
+        self._buf = ''
+        self._in_think = False
+
+    def feed(self, text):
+        """Add a chunk, return the part that is safe to display now"""
+        self._buf += text
+        return self._process(final=False)
+
+    def flush(self):
+        """End of stream: return any remaining displayable text"""
+        return self._process(final=True)
+
+    @staticmethod
+    def _partial_tail(text, tag):
+        """Longest suffix of text that is a proper prefix of tag ('' if none)"""
+        for length in range(min(len(text), len(tag) - 1), 0, -1):
+            if text.endswith(tag[:length]):
+                return tag[:length]
+        return ''
+
+    def _process(self, final):
+        out = []
+        buf, self._buf = self._buf, ''
+        i, n = 0, len(buf)
+
+        while i < n:
+            if self._in_think:
+                j = buf.find(self.THINK_CLOSE, i)
+                if j == -1:
+                    # Drop reasoning; keep a possible partial '</think>' tail
+                    if not final:
+                        self._buf = self._partial_tail(buf[i:], self.THINK_CLOSE)
+                    break
+                i = j + len(self.THINK_CLOSE)
+                self._in_think = False
+                continue
+
+            j = buf.find('<', i)
+            if j == -1:
+                out.append(buf[i:])
+                break
+
+            out.append(buf[i:j])
+            rest = buf[j:]
+
+            if rest.startswith(self.THINK_OPEN):
+                self._in_think = True
+                i = j + len(self.THINK_OPEN)
+            elif rest.startswith(self.THINK_CLOSE):
+                i = j + len(self.THINK_CLOSE)
+            elif rest.startswith('<|'):
+                k = buf.find('|>', j + 2)
+                if k != -1:
+                    i = k + 2
+                elif final:
+                    break  # unterminated special token: drop it
+                else:
+                    self._buf = rest
+                    break
+            else:
+                # '<' may be the start of a tag split across chunks
+                partial = self._partial_tail(rest, self.THINK_OPEN) or \
+                          self._partial_tail(rest, self.THINK_CLOSE)
+                if partial and not final:
+                    out.append(rest[:len(rest) - len(partial)])
+                    self._buf = partial
+                    break
+                out.append('<')
+                i = j + 1
+
+        return ''.join(out)

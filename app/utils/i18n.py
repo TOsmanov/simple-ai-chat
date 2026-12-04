@@ -7,10 +7,11 @@ import sys
 def get_system_language():
     """Detects the system language"""
     try:
-        lang_code = locale.getdefaultlocale()[0]
+        # locale.getlocale() is the non-deprecated successor of getdefaultlocale()
+        lang_code = locale.getlocale()[0]
         if lang_code and lang_code.startswith('ru'):
             return 'ru'
-    except:
+    except Exception:
         pass
 
     if sys.platform == 'win32':
@@ -20,7 +21,7 @@ def get_system_language():
             lang_id = windll.GetUserDefaultUILanguage()
             if lang_id == 1049:
                 return 'ru'
-        except:
+        except Exception:
             pass
 
     return 'en'
@@ -37,16 +38,50 @@ TEXTS = {
         'loaded_backup': '✅ Загружено на {}',
         'model_ready': '📊 Модель загружена',
         'history_cleared': '📝 История очищена',
+        'history_saved': '💾 История сохранена: {}',
+        'history_loaded': '📂 История загружена (сообщений: {})',
+        'history_not_found': '⚠️ Файл истории не найден: {}',
         'context_truncated': '⚠️ Контекст обрезан ({} сообщений -> {} сообщений)',
+        'generation_stopped': '⏹️ Генерация остановлена (Ctrl+C), частичный ответ сохранён',
+        'nothing_to_retry': '⚠️ Нет сообщений для повторной генерации',
+        'system_prompt_current': '🔧 Текущий системный промпт: {}',
+        'system_prompt_set': '✅ Системный промпт обновлён',
+        'file_loaded': '📎 Файл загружен в контекст: {} (~{} токенов)',
+        'file_error': '❌ Не удалось прочитать файл: {}',
+        'file_usage': 'Использование: /read <путь к файлу>',
+        'export_title': 'Экспорт диалога',
+        'export_user': '👤 Вы',
+        'export_assistant': '🤖 Ассистент',
+        'export_done': '📄 Диалог экспортирован: {}',
+        'unknown_command': 'Неизвестная команда: {}. Введите /help для списка команд',
+        'help_hint': '💡 /help — список команд, /role — выбор роли',
+        'role_list_title': '🎭 Роли (переключить: /role <имя>):',
+        'role_set': '✅ Роль изменена: {}',
+        'role_unknown': '⚠️ Неизвестная роль: {}. Доступные: {}',
+        'role_current': '(текущая)',
+        'stats_line': '📊 Сообщений: {} (вы: {}, AI: {}) | Контекст: ~{} из {} токенов',
         'goodbye': 'До свидания!',
-        'commands': 'Команды: /clear, /exit',
         'error_install': 'Установите: pip install openvino-genai huggingface-hub',
         'error': 'Ошибка: {}',
         'stats': '📊 {} символов | ⏱️ {:.1f}с | {}',
         'prompt': '⌨️ Вы: ',
-        'bot_prefix': '🤖 AI: ',  # Добавлен префикс для бота
+        'bot_prefix': '🤖 AI: ',
         'help_title': '🤖 Simple AI Chat | OpenVINO',
-        'help_text': '💡 /help - команды | /clear - очистить',
+        'help_text': (
+            'Команды:\n'
+            '  /help            — эта справка\n'
+            '  /clear           — очистить историю диалога\n'
+            '  /context         — информация о контексте\n'
+            '  /stats           — статистика сессии\n'
+            '  /retry           — перегенерировать последний ответ\n'
+            '  /system [текст]  — показать/задать системный промпт\n'
+            '  /role [имя]      — список ролей / выбрать роль (корректор, переводчик...)\n'
+            '  /read <файл>     — загрузить файл (txt, md, pdf...) в контекст\n'
+            '  /save [файл]     — сохранить историю в JSON\n'
+            '  /load [файл]     — загрузить историю из JSON\n'
+            '  /export [файл]   — экспорт диалога в Markdown\n'
+            '  /exit            — выход'
+        ),
         'lang_name': 'Русский',
         'context_info': '📊 Контекст: {} сообщений (~{} токенов) / {} токенов макс',
         'thinking': '🤔 Думаю...',
@@ -63,16 +98,50 @@ TEXTS = {
         'loaded_backup': '✅ Loaded on {}',
         'model_ready': '📊 Model loaded',
         'history_cleared': '📝 History cleared',
+        'history_saved': '💾 History saved: {}',
+        'history_loaded': '📂 History loaded ({} messages)',
+        'history_not_found': '⚠️ History file not found: {}',
         'context_truncated': '⚠️ Context truncated ({} messages -> {} messages)',
+        'generation_stopped': '⏹️ Generation stopped (Ctrl+C), partial response kept',
+        'nothing_to_retry': '⚠️ Nothing to retry',
+        'system_prompt_current': '🔧 Current system prompt: {}',
+        'system_prompt_set': '✅ System prompt updated',
+        'file_loaded': '📎 File loaded into context: {} (~{} tokens)',
+        'file_error': '❌ Failed to read file: {}',
+        'file_usage': 'Usage: /read <file path>',
+        'export_title': 'Chat export',
+        'export_user': '👤 You',
+        'export_assistant': '🤖 Assistant',
+        'export_done': '📄 Chat exported: {}',
+        'unknown_command': 'Unknown command: {}. Type /help for the command list',
+        'help_hint': '💡 /help — commands, /role — pick a role',
+        'role_list_title': '🎭 Roles (switch: /role <name>):',
+        'role_set': '✅ Role switched: {}',
+        'role_unknown': '⚠️ Unknown role: {}. Available: {}',
+        'role_current': '(current)',
+        'stats_line': '📊 Messages: {} (you: {}, AI: {}) | Context: ~{} of {} tokens',
         'goodbye': 'Goodbye!',
-        'commands': 'Commands: /clear, /exit',
         'error_install': 'Install: pip install openvino-genai huggingface-hub',
         'error': 'Error: {}',
         'stats': '📊 {} chars | ⏱️ {:.1f}s | {}',
         'prompt': 'You: ',
-        'bot_prefix': '🤖 AI: ',  # Added bot prefix
+        'bot_prefix': '🤖 AI: ',
         'help_title': '🤖 Simple AI Chat | OpenVINO',
-        'help_text': '💡 /help - commands | /clear - clear history',
+        'help_text': (
+            'Commands:\n'
+            '  /help            — this help\n'
+            '  /clear           — clear conversation history\n'
+            '  /context         — show context info\n'
+            '  /stats           — session statistics\n'
+            '  /retry           — regenerate the last answer\n'
+            '  /system [text]   — show/set the system prompt\n'
+            '  /role [name]     — list roles / switch role (proofreader, translator...)\n'
+            '  /read <file>     — load a file (txt, md, pdf...) into context\n'
+            '  /save [file]     — save history to JSON\n'
+            '  /load [file]     — load history from JSON\n'
+            '  /export [file]   — export conversation to Markdown\n'
+            '  /exit            — quit'
+        ),
         'lang_name': 'English',
         'context_info': '📊 Context: {} messages (~{} tokens) / {} max tokens',
         'thinking': '🤔 Thinking...',

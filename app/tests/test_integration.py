@@ -84,34 +84,38 @@ class TestIntegration:
         assert "think" not in cleaned
     
     @pytest.mark.slow
-    def test_full_workflow_mock(self):
+    def test_full_workflow_mock(self, temp_config):
         """Test full workflow with mocked components"""
-        from unittest.mock import Mock, patch
-        
-        # Mock pipeline
+        from unittest.mock import Mock
+
+        # Mock pipeline streaming via the streamer callback
         mock_pipeline = Mock()
-        mock_pipeline.generate = Mock(return_value=iter([Mock(text="Mock response")]))
-        
-        # Create config
-        config = ConfigLoader()
-        
+        def mock_generate(prompt, config, streamer=None, **kwargs):
+            if streamer is not None:
+                streamer("Mock response")
+        mock_pipeline.generate = mock_generate
+
+        # Create config from the temp file (never touch the real config.yml)
+        config_path, tmpdir = temp_config
+        config = ConfigLoader(str(config_path))
+
         # Create chat session
         chat = ChatSession(mock_pipeline, config, language='en')
-        
+
         # Add user message
         chat.add_user_message("Test message")
         assert len(chat.messages) == 2
-        
+
         # Generate response
         response = chat.generate_response()
-        
+
         # Verify
-        assert response is not None
-        
+        assert response == "Mock response"
+
         # Clear history
         chat.clear_history()
         assert len(chat.messages) == 1
-        
+
         # Get stats
         stats = chat.get_stats()
         assert stats['message_count'] == 1

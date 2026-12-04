@@ -11,10 +11,13 @@ This software uses:
 ## Features
 
 - **Local LLM Inference** - Runs models locally using OpenVINO
-- **Hardware Acceleration** - NPU, GPU, or CPU support (configurable)
+- **Hardware Acceleration** - NPU, GPU, or CPU support (configurable with automatic fallback)
 - **Multilingual** - Automatic system language detection (Russian/English)
-- **Persistent History** - Saves conversation history to file
-- **Streaming Output** - Real-time response generation
+- **Persistent History** - Auto-saves conversation history to file, `/save` and `/load` commands
+- **Streaming Output** - Real-time response generation with reasoning (`<think>`) filtering
+- **File Context** - Load text files and PDF documents into the conversation with `/read`
+- **Role Presets** - Switch between built-in roles (proofreader, translator, summarizer...) with `/role`, or define your own in the config
+- **Export** - Save the conversation to Markdown with `/export`
 - **Configurable** - Temperature, Top-P, context size, and more
 - **Context Management** - Automatic truncation when context limit exceeded
 
@@ -33,41 +36,48 @@ This software uses:
 ```bash
 git clone https://github.com/TOsmanov/simple-ai-chat.git
 cd simple-ai-chat
-pip install -r requirements.txt
+pip install -r app/requirements.txt
 
-# Edit config.yml with your settings
-python simple_ai_chat.py
+# Edit app/config.yml with your settings
+python app/main.py
 ```
 
 ## Configuration
 
-Create a `config.yml` file in the root directory (auto-generated on first run):
+The configuration file is `app/config.yml` (auto-generated with defaults on first run):
 
 ```yaml
 language: ru  # ru or en
 
 model:
-  id: phi-3-mini-4k-instruct-int4-cw-ov
-  path: ../models/phi-3-mini-4k-instruct-int4-cw-ov
+  id: OpenVINO/Phi-3-mini-4k-instruct-int4-ov
+  path: ../models/phi3-mini-ov
 
 gen:
-  max_tokens: 8192
-  max_new_tokens: 2048
-  temp: 0.2
+  max_new_tokens: 1024
+  temperature: 0.2
   top_p: 0.9
+  do_sample: true
 
 context:
   max_tokens: 8192
 
 device:
-  primary: NPU  # NPU, CPU, GPU
-  cpu_fallback: true
-  npu_turbo: true
+  primary: GPU  # NPU, CPU, GPU
+  backup: CPU
 
-system: "You're a useful assistant. Answer briefly and to the point."
+system_prompt:
+  ru: "Ты полезный ассистент. Отвечай кратко и по существу."
+  en: "You are a helpful assistant. Answer briefly and to the point."
+
+# Optional: custom roles for the /role command (extend or override built-ins)
+presets:
+  pirate: "Arr, answer like a pirate!"
+  poet: {ru: "Ты поэт, отвечай стихами.", en: "You are a poet, answer in verse."}
 
 storage:
   cache: ./cache
+  models: ./models
   history: ./history.json
 ```
 
@@ -76,19 +86,29 @@ storage:
 ### Windows
 Simply run `run.bat` or:
 ```bash
-python simple_ai_chat.py
+python app/main.py
 ```
 
 ### Linux/macOS
 ```bash
-python simple_ai_chat.py
+python app/main.py
 ```
 
 ### In-app Commands
+- `/help` - Display available commands
 - `/clear` - Clear conversation history
 - `/context` - Show current context size
-- `/help` - Display available commands
+- `/stats` - Show session statistics
+- `/retry` - Regenerate the last answer
+- `/system [text]` - Show or set the system prompt
+- `/role [name]` - List role presets or switch to one (proofreader, translator, summarizer, coder, ...)
+- `/read <file>` - Load a file (txt, md, pdf, ...) into the context
+- `/save [file]` - Save history to JSON (auto-saved on exit)
+- `/load [file]` - Load history from JSON
+- `/export [file]` - Export conversation to Markdown
 - `/exit` - Exit the application
+
+Press `Ctrl+C` during generation to stop it and keep the partial answer.
 
 ## How It Works
 
