@@ -13,6 +13,6 @@ if errorlevel 1 (
 
 :: Run
 echo Run...
-python simple_ai_chat.py
+python app/main.py
 
 pause
